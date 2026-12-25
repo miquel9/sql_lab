@@ -1,0 +1,3 @@
+import fs from 'node:fs'; import { Engine } from '../src/engine/engine.js';
+const e = new Engine(); const show=(rs)=>rs.forEach(r=>{console.log('>',r.piece.text.slice(0,70).replace(/\s+/g,' '),'\n   ',r.error? r.error.line+' | '+(r.error.hint??'')+' '+JSON.stringify(r.error.frames)+' p='+r.error.p : r.msg ?? r.rows.map(x=>x.map(Engine.textOf).join('|')).join('\n    ')); if(r.errors?.length) console.log('   ERR',r.errors.map(x=>x.line+' @'+x.p+' '+x.hint)); if(r.output.length)console.log('   OUT',r.output); if(r.warnings.length)console.log('   WARN',r.warnings)});
+show(e.run(fs.readFileSync(process.argv[2],'utf8')));

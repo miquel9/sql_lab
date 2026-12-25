@@ -1,0 +1,9 @@
+// Quita, repite o cambia palabras de las soluciones: el motor debe dar un error de Oracle, nunca un fallo interno.
+import DB from '../src/data/index.js'; import TPL from '../src/ui/templates.js'; import { buildBase, check } from '../src/engine/check.js'; import { Engine } from '../src/engine/engine.js';
+let s = 7; const rnd = (n) => (s = (s * 1103515245 + 12345) % 2147483648) % n; const seen = new Map(); let n = 0, slow = 0, lab = new Map(); const ce = console.error; console.error = () => {};
+for (const d of DB) { const b = buildBase(d.script).snap; for (const src of [...d.ex.flatMap((e) => [e.sol, ...(e.alts ?? [])]), ...TPL.map((t) => t[2]), d.script]) for (let i = 0; i < 60; i++) {
+  const tk = src.match(/[\p{L}\p{N}_$#]+|'[^']*'|\s+|./gu), k = rnd(tk.length), m = rnd(4); if (m === 0) tk.splice(k, 1); else if (m === 1) tk[k] = tk[rnd(tk.length)]; else if (m === 2) tk.splice(k, 0, tk[k]); else tk.length = k;
+  const e = new Engine(); e.maxMs = 1500; e.restore(b); const code = tk.join(''), t = Date.now(); let rs; try { rs = e.run(code); } catch (x) { seen.set('THROW ' + x.stack.split('\n').slice(0, 3).join('|'), code); continue; } n++; slow = Math.max(slow, Date.now() - t);
+  for (const r of rs) for (const x of [r.error, ...(r.errors ?? [])].filter(Boolean)) { if (x.internal) seen.set(x.internal.stack.split('\n').slice(0, 2).join('|'), r.piece.text); else if (x.code === 'LAB-00001') lab.set(x.msg, r.piece.text.slice(0, 80)); if (!x.line || /\{\d\}|undefined/.test(x.line + x.hint)) seen.set('MSG ' + x.line + ' / ' + x.hint, r.piece.text); }
+} for (const ex of d.ex) { const t = Date.now(); check(b, ex, ex.sol); const ms = Date.now() - t; if (ms > 400) ce('comprobar lento', ex.id, ms); } }
+console.log(n, 'variantes; máximo', slow, 'ms; fallos internos:', seen.size); for (const [k, v] of seen) console.log('—', k, '\n   ', v.replace(/\s+/g, ' ').slice(0, 260)); console.log([...lab.keys()]);
